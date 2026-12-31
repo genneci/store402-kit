@@ -1,0 +1,27 @@
+name: CI
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Demo and fixture smoke checks
+        run: |
+          python -m store402_kit demo --json
+          python -m store402_kit sample > "$RUNNER_TEMP/store402-valid.json"
+          python -m store402_kit check "$RUNNER_TEMP/store402-valid.json" --json
+          python -m store402_kit check fixtures/valid.json --json
